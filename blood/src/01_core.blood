@@ -1,0 +1,212 @@
+/// A mobile-first login page for the Blood programming language.
+/// All layout, drawing, input handling and validation run in WebAssembly.
+namespace preview
+
+// ---------------------------------------------------------------------------
+// Model and messages
+// ---------------------------------------------------------------------------
+
+pub enum Msg {
+    Email(str)
+    Password(str)
+    ToggleRemember
+    Submit
+    Forgot
+    CreateAccount
+    Social(u64)
+    SignOut
+    DismissNotice
+}
+
+pub struct Model {
+    email: str = ""
+    password: str = ""
+    remember: bool = true
+    email_error: str = ""
+    password_error: str = ""
+    notice_a: str = ""
+    notice_b: str = ""
+    notice_c: str = ""
+    signed_in: bool = false
+}
+
+fn clear_notice(mut s: Model) {
+    s.notice_a = ""
+    s.notice_b = ""
+    s.notice_c = ""
+}
+
+fn set_notice(mut s: Model, move a: str, move b: str, move c: str) {
+    s.notice_a = a
+    s.notice_b = b
+    s.notice_c = c
+}
+
+fn valid_email(text: str) -> bool {
+    let e = text.trim()
+    !e.is_empty()
+        && e.contains("@")
+        && e.contains(".")
+        && !e.starts_with("@")
+        && !e.ends_with("@")
+        && !e.contains(" ")
+}
+
+fn submit(mut s: Model) {
+    let email_ok = valid_email(s.email)
+    let trimmed = s.email.trim()
+    let password_ok = s.password.len() >= 8u64
+    s.email_error = if email_ok {
+        ""
+    } else if trimmed.is_empty() {
+        "Enter your email address."
+    } else {
+        "Enter a valid email address."
+    }
+    s.password_error = if password_ok {
+        ""
+    } else if s.password.is_empty() {
+        "Enter your password."
+    } else {
+        "Use at least 8 characters."
+    }
+    if email_ok && password_ok {
+        clear_notice(mut s)
+        s.email_error = ""
+        s.password_error = ""
+        s.password = ""
+        s.signed_in = true
+    }
+}
+
+/// Applies `msg` to the model.
+pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Email(text) => {
+            s.email = text
+            s.email_error = ""
+            clear_notice(mut s)
+        }
+        .Password(text) => {
+            s.password = text
+            s.password_error = ""
+            clear_notice(mut s)
+        }
+        .ToggleRemember => s.remember = !s.remember
+        .Submit => submit(mut s)
+        .Forgot => set_notice(
+            mut s,
+            "Password reset is not connected in",
+            "this demo. Use any email and a",
+            "password with 8 or more characters.",
+        )
+        .CreateAccount => set_notice(
+            mut s,
+            "Account creation is not connected in",
+            "this demo. Sign in with any email and a",
+            "password with 8 or more characters.",
+        )
+        .Social(provider) => {
+            if provider == 0u64 {
+                set_notice(mut s, "Google sign-in is not connected", "in this demo.", "")
+            } else {
+                set_notice(mut s, "GitHub sign-in is not connected", "in this demo.", "")
+            }
+        }
+        .SignOut => {
+            s.signed_in = false
+            s.password = ""
+            s.email_error = ""
+            s.password_error = ""
+            clear_notice(mut s)
+        }
+        .DismissNotice => clear_notice(mut s)
+    }
+    move cmds
+}
+
+// ---------------------------------------------------------------------------
+// Palette
+// ---------------------------------------------------------------------------
+
+fn rgba(hex: u32, a: f32) -> ui.Color { ui.Color.from_rgb(hex, a) }
+
+fn ink() -> ui.Color { rgba(0xfafafau32, 1.0) }
+fn soft() -> ui.Color { rgba(0xe9dde1u32, 1.0) }
+fn muted() -> ui.Color { rgba(0xb7a7adu32, 1.0) }
+fn dim() -> ui.Color { rgba(0x93848au32, 1.0) }
+fn rose() -> ui.Color { rgba(0xe11d48u32, 1.0) }
+fn rose_hi() -> ui.Color { rgba(0xf43f5eu32, 1.0) }
+fn rose_lo() -> ui.Color { rgba(0xbe123cu32, 1.0) }
+fn blush() -> ui.Color { rgba(0xfda4afu32, 1.0) }
+fn danger() -> ui.Color { rgba(0xfecdd3u32, 1.0) }
+fn good() -> ui.Color { rgba(0x86efacu32, 1.0) }
+
+// ---------------------------------------------------------------------------
+// Small shared pieces
+// ---------------------------------------------------------------------------
+
+fn logo(mut v: ui.View<Msg>, mark: f32) {
+    let mark_st = v.style(ui.Style {
+        gradient: .Some(ui.Gradient {
+            from: rgba(0xfb7185u32, 1.0)
+            to: rgba(0xbe123cu32, 1.0)
+            vertical: true
+        })
+        bg: .Some(rose())
+        radius: mark * 0.30
+        shadow_blur: 18.0
+        shadow_dy: 5.0
+        shadow_alpha: 0.35
+    })
+    let letter_st = v.style(ui.Style {
+        font: ui.Font.aligned(mark * 0.52, ui.FACE_BOLD, .Center)
+        color: .Some(ink())
+    })
+    v.stack("brand-mark", ui.Box { w: .Fixed { pt: mark }, h: .Fixed { pt: mark } }) { mut v =>
+        v.rect("mark-bg", ui.Box { w: .Fill, h: .Fill, style: mark_st })
+        v.text_box("mark-letter", "b", .Fill, .Fill, letter_st)
+    }
+}
+
+fn brand_row(mut v: ui.View<Msg>, show_badge: bool) {
+    let word_st = v.style(ui.Style {
+        font: ui.Font.sized(21.0, ui.FACE_BOLD),
+        color: .Some(ink())
+    })
+    let badge_st = v.style(ui.Style {
+        bg: .Some(rgba(0xffffffu32, 0.07))
+        border_w: 1.0
+        border: .Some(rgba(0xffffffu32, 0.11))
+        radius: 999.0
+        pad: ui.Insets.xy(10.0, 5.0)
+    })
+    let badge_text_st = v.style(ui.Style {
+        font: ui.Font.sized(10.5, ui.FACE_SEMIBOLD),
+        color: .Some(blush())
+    })
+    v.row("brand-row", ui.Box { w: .Fill, h: .Fixed { pt: 38.0 }, align: .Center, justify: .SpaceBetween, gap: 12.0 }) { mut v =>
+        v.row("brand-lockup", ui.Box { w: .Hug, h: .Hug, align: .Center, gap: 10.0 }) { mut v =>
+            logo(mut v, 38.0)
+            v.text("brand-word", "blood", word_st)
+        }
+        if show_badge {
+            v.row("brand-badge", ui.Box { style: badge_st, w: .Hug, h: .Hug }) { mut v =>
+                v.text("brand-badge-text", "EARLY ACCESS", badge_text_st)
+            }
+        }
+    }
+}
+
+fn legal(mut v: ui.View<Msg>) {
+    let st = v.style(ui.Style {
+        font: ui.Font.aligned(11.5, ui.FACE_REGULAR, .Center),
+        color: .Some(dim())
+    })
+    v.text_box("legal", "Demo only. Nothing leaves this page.", .Fill, .Hug, st)
+}
+
+// ---------------------------------------------------------------------------
+// Sign-in form
+// ---------------------------------------------------------------------------
+
