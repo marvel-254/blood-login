@@ -1,0 +1,107 @@
+fn draw_success(s: Model, mut v: ui.View<Msg>, wide: bool) {
+    let badge_st = v.style(ui.Style {
+        bg: .Some(rgba(0x4ade80u32, 0.13))
+        border_w: 1.0
+        border: .Some(rgba(0x4ade80u32, 0.38))
+        radius: 999.0
+    })
+    let badge_text_st = v.style(ui.Style {
+        font: ui.Font.aligned(30.0, ui.FACE_SEMIBOLD, .Center),
+        color: .Some(good())
+    })
+    let title_st = v.style(ui.Style {
+        font: ui.Font.aligned(if wide { 33.0 } else { 31.0 }, ui.FACE_SEMIBOLD, .Center),
+        color: .Some(ink())
+    })
+    let body_st = v.style(ui.Style {
+        font: ui.Font { size_pt: 15.0, face: ui.FACE_REGULAR, align: .Center, explicit_face: true, scale: 15.0 / 13.0, line_height: 23.5 },
+        color: .Some(muted())
+    })
+    let again_st = v.style(ui.Style {
+        bg: .Some(rgba(0xffffffu32, 0.05))
+        hover_bg: .Some(rgba(0xffffffu32, 0.09))
+        pressed_bg: .Some(rgba(0xffffffu32, 0.13))
+        border_w: 1.0
+        border: .Some(rgba(0xffffffu32, 0.14))
+        color: .Some(ink())
+        font: ui.Font.aligned(15.0, ui.FACE_MEDIUM, .Center)
+        radius: 15.0
+        pad: ui.Insets.xy(16.0, 0.0)
+    })
+
+    v.col("success", ui.Box { w: .Fill, h: .Hug, gap: 20.0, align: .Center }) { mut v =>
+        v.col("success-badge", ui.Box { style: badge_st, w: .Fixed { pt: 76.0 }, h: .Fixed { pt: 76.0 }, align: .Center, justify: .Center }) { mut v =>
+            v.text_box("success-tick", "✓", .Fill, .Fill, badge_text_st)
+        }
+        v.col("success-copy", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }) { mut v =>
+            v.text_box("success-title", "You're in.", .Fill, .Hug, title_st)
+            v.col("success-lines", ui.Box { w: .Fill, h: .Hug, gap: 2.0, align: .Center }) { mut v =>
+                v.text_box("success-1", "Welcome to your workspace.", .Fill, .Hug, body_st)
+                v.text_box("success-2", "This demo keeps the session", .Fill, .Hug, body_st)
+                v.text_box("success-3", "only in this tab.", .Fill, .Hug, body_st)
+            }
+        }
+        v.button_box("again", "Use a different account", .Fill, .Fixed { pt: 52.0 }, again_st, .SignOut)
+        legal(mut v)
+    }
+}
+
+fn form_card(s: Model, mut v: ui.View<Msg>, wide: bool) {
+    let card_st = v.style(ui.Style {
+        bg: .Some(rgba(0x1b1115u32, 0.86))
+        hover_bg: .Some(rgba(0x1b1115u32, 0.86))
+        pressed_bg: .Some(rgba(0x1b1115u32, 0.86))
+        border_w: 1.0
+        border: .Some(rgba(0xffffffu32, 0.10))
+        radius: if wide { 30.0 } else { 28.0 }
+        pad: if wide { ui.Insets.all(34.0) } else { ui.Insets.xy(22.0, 24.0) }
+        shadow_blur: 36.0
+        shadow_dy: 16.0
+        shadow_alpha: 0.36
+    })
+    let title_st = v.style(ui.Style {
+        font: ui.Font.sized(if wide { 33.0 } else { 31.0 }, ui.FACE_SEMIBOLD),
+        color: .Some(ink())
+    })
+    let sub_st = v.style(ui.Style {
+        font: ui.Font { size_pt: 15.0, face: ui.FACE_REGULAR, align: .Left, explicit_face: true, scale: 15.0 / 13.0, line_height: 23.0 },
+        color: .Some(muted())
+    })
+
+    v.col("card", ui.Box { style: card_st, w: .Fill, max_w: if wide { 460.0 } else { 480.0 }, h: .Hug, gap: 20.0 }) { mut v =>
+        if s.signed_in {
+            draw_success(s, mut v, wide)
+        } else {
+            v.col("hero", ui.Box { w: .Fill, h: .Hug, gap: 7.0 }) { mut v =>
+                v.text("hero-title", "Welcome back.", title_st)
+                if wide || v.width() >= 380.0 {
+                    v.text("hero-sub", "Sign in to continue to your Blood workspace.", sub_st)
+                } else {
+                    v.col("hero-sub-lines", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }) { mut v =>
+                        v.text("hero-sub-1", "Sign in to continue to", sub_st)
+                        v.text("hero-sub-2", "your Blood workspace.", sub_st)
+                    }
+                }
+            }
+            draw_form(s, mut v)
+            legal(mut v)
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Desktop brand panel
+// ---------------------------------------------------------------------------
+
+fn feature(mut v: ui.View<Msg>, key: str, text: str) {
+    let dot_st = v.style(ui.Style { bg: .Some(blush()), radius: 999.0 })
+    let st = v.style(ui.Style {
+        font: ui.Font.sized(14.0, ui.FACE_REGULAR),
+        color: .Some(soft())
+    })
+    v.row(key, ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 12.0 }) { mut v =>
+        v.rect("dot", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 }, style: dot_st })
+        v.text("copy", text, st)
+    }
+}
+
