@@ -1,0 +1,52 @@
+        // Remember me
+        v.row("options", ui.Box { w: .Fill, h: .Hug, align: .Center }) { mut v =>
+            v.stack("remember", ui.Box { w: .Fixed { pt: 190.0 }, h: .Fixed { pt: 32.0 } }) { mut v =>
+                v.button_box("remember-hit", "Remember me", .Fill, .Fill, hit_st, .ToggleRemember)
+                v.row("remember-view", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 10.0 }) { mut v =>
+                    v.decorative()
+                    v.col("check", ui.Box { w: .Fixed { pt: 20.0 }, h: .Fixed { pt: 20.0 }, align: .Center, justify: .Center, style: check_st }) { mut v =>
+                        if s.remember {
+                            v.rect("tick", ui.Box { w: .Fixed { pt: 8.0 }, h: .Fixed { pt: 8.0 }, style: tick_st })
+                        }
+                    }
+                    v.text_box("remember-label", "Remember me", .Fixed { pt: 136.0 }, .Fill, remember_text_st)
+                }
+            }
+        }
+
+        if !s.notice_a.is_empty() {
+            v.col("notice", ui.Box { style: banner_st, w: .Fill, h: .Hug, gap: 5.0 }) { mut v =>
+                v.text("notice-a", s.notice_a, banner_text_st)
+                if !s.notice_b.is_empty() {
+                    v.text("notice-b", s.notice_b, banner_text_st)
+                }
+                if !s.notice_c.is_empty() {
+                    v.text("notice-c", s.notice_c, banner_text_st)
+                }
+            }
+        }
+
+        // Primary action
+        v.button_box("submit", "Sign in", .Fill, .Fixed { pt: 54.0 }, submit_st, .Submit)
+
+        // Divider
+        v.row("divider", ui.Box { w: .Fill, h: .Fixed { pt: 18.0 }, align: .Center, gap: 12.0 }) { mut v =>
+            v.rect("divider-left", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: divider_line_st })
+            v.text("divider-text", "or continue with", divider_text_st)
+            v.rect("divider-right", ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: divider_line_st })
+        }
+
+        // Social buttons
+        v.row("social-row", ui.Box { w: .Fill, h: .Fixed { pt: 50.0 }, align: .Center, gap: 12.0 }) { mut v =>
+            v.button_box("google", "Google", .Fill, .Fill, social_st, .Social(0u64))
+            v.button_box("github", "GitHub", .Fill, .Fill, social_st, .Social(1u64))
+        }
+
+        // Create account
+        v.row("create-row", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, align: .Center, justify: .Center, gap: 2.0 }) { mut v =>
+            v.text("create-question", "New to Blood?", small_st)
+            v.button_box("create", "Create an account", .Hug, .Hug, create_link_st, .CreateAccount)
+        }
+    }
+}
+
