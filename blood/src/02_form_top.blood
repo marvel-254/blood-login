@@ -1,0 +1,130 @@
+fn draw_form(s: Model, mut v: ui.View<Msg>) {
+    let label_st = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_MEDIUM),
+        color: .Some(soft())
+    })
+    let error_st = v.style(ui.Style {
+        font: ui.Font.sized(12.5, ui.FACE_REGULAR),
+        color: .Some(danger())
+    })
+    let field_st = v.style(ui.Style {
+        bg: .Some(rgba(0xffffffu32, 0.045))
+        hover_bg: .Some(rgba(0xffffffu32, 0.06))
+        pressed_bg: .Some(rgba(0xffffffu32, 0.075))
+        border_w: 1.0
+        border: .Some(rgba(0xffffffu32, 0.12))
+        pressed_border: .Some(rgba(0xfb7185u32, 0.72))
+        radius: 14.0
+        pad: ui.Insets.xy(16.0, 0.0)
+        color: .Some(ink())
+        caret_ink: .Some(blush())
+        font: ui.Font.sized(16.0, ui.FACE_REGULAR)
+    })
+    let link_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(rgba(0xffffffu32, 0.06))
+        pressed_bg: .Some(rgba(0xffffffu32, 0.10))
+        color: .Some(blush())
+        font: ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center)
+        radius: 8.0
+        pad: ui.Insets.xy(8.0, 5.0)
+    })
+    let create_link_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(rgba(0xffffffu32, 0.06))
+        pressed_bg: .Some(rgba(0xffffffu32, 0.10))
+        color: .Some(blush())
+        font: ui.Font.aligned(13.5, ui.FACE_SEMIBOLD, .Center)
+        radius: 8.0
+        pad: ui.Insets.xy(6.0, 4.0)
+    })
+    let remember_text_st = v.style(ui.Style {
+        font: ui.Font.aligned(14.0, ui.FACE_REGULAR, .Left),
+        color: .Some(soft())
+    })
+    let hit_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(ui.Color.clear())
+        pressed_bg: .Some(ui.Color.clear())
+        color: .Some(ui.Color.clear())
+        radius: 10.0
+        pad: ui.Insets.zero()
+    })
+    let check_st = v.style(ui.Style {
+        bg: .Some(if s.remember { rose() } else { rgba(0xffffffu32, 0.04) })
+        hover_bg: .Some(if s.remember { rose_hi() } else { rgba(0xffffffu32, 0.08) })
+        border_w: 1.0
+        border: .Some(if s.remember { rose() } else { rgba(0xffffffu32, 0.24) })
+        radius: 6.0
+    })
+    let tick_st = v.style(ui.Style {
+        bg: .Some(ink())
+        radius: 999.0
+    })
+    let submit_st = v.style(ui.Style {
+        bg: .Some(rose())
+        hover_bg: .Some(rose_hi())
+        pressed_bg: .Some(rose_lo())
+        color: .Some(ink())
+        font: ui.Font.aligned(16.0, ui.FACE_SEMIBOLD, .Center)
+        radius: 15.0
+        pad: ui.Insets.xy(18.0, 0.0)
+        shadow_blur: 24.0
+        shadow_dy: 8.0
+        shadow_alpha: 0.34
+    })
+    let divider_line_st = v.style(ui.Style { bg: .Some(rgba(0xffffffu32, 0.10)), radius: 1.0 })
+    let divider_text_st = v.style(ui.Style {
+        font: ui.Font.sized(12.0, ui.FACE_REGULAR),
+        color: .Some(dim())
+    })
+    let social_st = v.style(ui.Style {
+        bg: .Some(rgba(0xffffffu32, 0.045))
+        hover_bg: .Some(rgba(0xffffffu32, 0.085))
+        pressed_bg: .Some(rgba(0xffffffu32, 0.12))
+        border_w: 1.0
+        border: .Some(rgba(0xffffffu32, 0.12))
+        color: .Some(soft())
+        font: ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
+        radius: 14.0
+        pad: ui.Insets.xy(12.0, 0.0)
+    })
+    let small_st = v.style(ui.Style {
+        font: ui.Font.sized(13.5, ui.FACE_REGULAR),
+        color: .Some(muted())
+    })
+    let banner_st = v.style(ui.Style {
+        bg: .Some(rgba(0xffffffu32, 0.06))
+        border_w: 1.0
+        border: .Some(rgba(0xfda4afu32, 0.22))
+        radius: 12.0
+        pad: ui.Insets.xy(13.0, 11.0)
+    })
+    let banner_text_st = v.style(ui.Style {
+        font: ui.Font.sized(13.0, ui.FACE_REGULAR),
+        color: .Some(soft())
+    })
+
+    v.col("form", ui.Box { w: .Fill, h: .Hug, gap: 14.0 }) { mut v =>
+        // Email
+        v.col("email-group", ui.Box { w: .Fill, h: .Hug, gap: 7.0 }) { mut v =>
+            v.text("email-label", "Email address", label_st)
+            v.field("email", "Email address", s.email, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 52.0 }, style: field_st }, |move text| .Email(move text))
+            if !s.email_error.is_empty() {
+                v.text("email-error", s.email_error, error_st)
+            }
+        }
+
+        // Password
+        v.col("password-group", ui.Box { w: .Fill, h: .Hug, gap: 7.0 }) { mut v =>
+            v.row("password-head", ui.Box { w: .Fill, h: .Hug, align: .Center, justify: .SpaceBetween, gap: 8.0 }) { mut v =>
+                v.text("password-label", "Password", label_st)
+                v.button_box("forgot", "Forgot password?", .Hug, .Hug, link_st, .Forgot)
+            }
+            v.field("password", "Password", s.password, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 52.0 }, style: field_st }, |move text| .Password(move text))
+            v.on_key(.Enter, ui.Mods {}, .Submit)
+            if !s.password_error.is_empty() {
+                v.text("password-error", s.password_error, error_st)
+            }
+        }
+
