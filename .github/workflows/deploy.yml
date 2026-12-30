@@ -1,0 +1,58 @@
+name: Deploy Blood login page
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Install Blood 0.0.28
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version 0.0.28
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Install Clang and wasm-ld
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld
+
+      - name: Build the Wasm app and stage the site
+        env:
+          BLOOD_CC: clang
+          BLOOD_WASM_LD: wasm-ld
+          BLOOD_LTO: "0"
+        run: bash scripts/build.sh
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
