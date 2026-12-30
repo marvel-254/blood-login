@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16070d">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="A mobile-first login page for the Blood workspace. Layout, input handling and validation are written in Blood and run in WebAssembly.">
+  <title>Sign in · Blood</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #09090b; color: #fafafa; overflow: hidden; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* The Blood app fills the small viewport. Canvases, labels and hit targets
+       are managed by host.js; all visuals come from blood/view.blood. */
+    #surface {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100svh;
+      background: linear-gradient(180deg, #260a15 0%, #09090b 100%);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: default;
+      overscroll-behavior: none;
+    }
+    #surface:focus { outline: none; }
+
+    /* Native inputs sit above the canvas for real typing, paste and selection.
+       16px text also stops iOS Safari from zooming in on focus. */
+    :is(#access, #access-overlay) input {
+      font: 400 16px/1.25 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+      color: #fafafa !important;
+      padding: 0 16px !important;
+      caret-color: #fda4af !important;
+      border-radius: 14px !important;
+    }
+    :is(#access, #access-overlay) input::placeholder { color: #93848a !important; opacity: 1; }
+    :is(#access, #access-overlay) input:-webkit-autofill,
+    :is(#access, #access-overlay) input:-webkit-autofill:hover,
+    :is(#access, #access-overlay) input:-webkit-autofill:focus {
+      -webkit-text-fill-color: #fafafa;
+      -webkit-box-shadow: 0 0 0 1000px #221419 inset;
+      caret-color: #fda4af;
+      transition: background-color 9999s ease-out 0s;
+    }
+    :is(#access, #access-overlay) input::selection { background: rgb(225 29 72 / 0.45); }
+
+    /* Loading veil, removed after the first Blood frame and controls mount. */
+    #boot {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(110% 70% at 50% 0%, rgb(107 15 42 / 0.55) 0%, transparent 62%),
+        linear-gradient(180deg, #1a0810 0%, #09090b 100%);
+      transition: opacity 320ms ease, visibility 320ms ease;
+    }
+    #boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-card { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .boot-mark {
+      width: 52px; height: 52px; display: grid; place-items: center;
+      border-radius: 16px; color: #fff; font: 700 28px/1 Georgia, "Times New Roman", serif;
+      background: linear-gradient(180deg, #fb7185 0%, #be123c 100%);
+      box-shadow: 0 14px 34px rgb(225 29 72 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.28);
+    }
+    .boot-label { margin: 0; font-size: 14px; letter-spacing: 0.01em; color: #d9c7cd; }
+    .boot-dots { display: flex; gap: 6px; }
+    .boot-dots i {
+      width: 6px; height: 6px; border-radius: 999px; background: #fb7185;
+      animation: boot-pulse 1s ease-in-out infinite;
+    }
+    .boot-dots i:nth-child(2) { animation-delay: 140ms; }
+    .boot-dots i:nth-child(3) { animation-delay: 280ms; }
+    @keyframes boot-pulse { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+    @media (prefers-reduced-motion: reduce) { .boot-dots i { animation: none; opacity: 0.7; } #boot { transition: none; } }
+
+    #error {
+      position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 30;
+      transform: translateX(-50%); width: min(92vw, 460px); margin: 0; padding: 13px 16px;
+      border-radius: 14px; border: 1px solid rgb(253 164 175 / 0.35);
+      background: #2a0d16; color: #fecdd3; font-size: 13px; line-height: 1.5;
+      text-align: center; overflow-wrap: anywhere; box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+    }
+    #error[hidden] { display: none; }
+    noscript p {
+      position: fixed; inset: auto 20px 24px; z-index: 40; margin: 0; padding: 14px 16px;
+      border-radius: 14px; background: #2a0d16; color: #fecdd3; text-align: center; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Blood UI surface: the whole page is drawn by the Wasm module. -->
+  <div id="surface" data-height="auto" role="application" aria-label="Blood sign in">
+    <canvas id="back" aria-hidden="true"></canvas>
+    <canvas id="labels" aria-hidden="true"></canvas>
+    <div id="access"></div>
+  </div>
+
+  <p id="error" role="alert" hidden></p>
+
+  <div id="boot" aria-hidden="true">
+    <div class="boot-card">
+      <div class="boot-mark">b</div>
+      <p class="boot-label">Opening your workspace</p>
+      <div class="boot-dots"><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <noscript><p>This page is a Blood WebAssembly app. Turn on JavaScript to open it.</p></noscript>
+
+  <script type="module">
+    // This page uses the Blood web host's Canvas 2D renderer, which needs no GPU.
+    // Set globalThis.__bloodUseWebGPU = true before importing host.js to opt into WebGPU.
+    globalThis.__bloodUseWebGPU = false;
+    import('./host.js');
+
+    const boot = document.getElementById('boot');
+    const errorBox = document.getElementById('error');
+    let tries = 0;
+
+    const dismiss = () => {
+      if (!boot) return;
+      boot.classList.add('done');
+      setTimeout(() => boot.remove(), 380);
+    };
+
+    const timer = setInterval(() => {
+      tries += 1;
+      const back = document.getElementById('back');
+      const access = document.getElementById('access');
+      if (errorBox && !errorBox.hidden) { dismiss(); clearInterval(timer); return; }
+      if (back && back.width > 1 && access && access.children.length > 0) {
+        dismiss(); clearInterval(timer); return;
+      }
+      if (tries > 160) { dismiss(); clearInterval(timer); }
+    }, 50);
+  </script>
+</body>
+</html>
