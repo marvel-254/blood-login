@@ -8,7 +8,7 @@ A mobile-first login page written in [Blood](https://blood-lang.org) and compile
 
 ## What is here
 
-- The full page UI is Blood code in [`blood/view.blood`](blood/view.blood): layout, colors, typography, text fields, the custom checkbox, validation, buttons, info messages, and the signed-in state.
+- The full page UI is Blood code in [`blood/src/`](blood/src): layout, colors, typography, text fields, the custom checkbox, validation, buttons, info messages, and the signed-in state. The six fragments are joined in name order into one Blood module at build time.
 - Blood's official `pkg/ui` web host runs that code as WebAssembly. HTML/CSS only provides the viewport shell, a loading screen, the favicon, and styling for the native input overlay.
 - Mobile-first single column below 980 px; a split brand-panel layout at 980 px and wider. The layout rebuilds on resize and device rotation.
 - The form validates empty and invalid email addresses and passwords shorter than 8 characters. Enter submits from the password field.
@@ -20,7 +20,7 @@ A mobile-first login page written in [Blood](https://blood-lang.org) and compile
 
 | Path | Purpose |
 | --- | --- |
-| `blood/view.blood` | The login page: model, messages, drawing, validation, and state changes |
+| `blood/src/01_core.blood` … `06_page.blood` | The login page: model, messages, drawing, validation, and state changes |
 | `blood/frame.blood` | Thin Wasm exports that connect the Blood view to `ui.web.Surface` |
 | `blood/package.blood` | Preview package manifest |
 | `site/index.html` | Mobile-first HTML shell, loading screen, native input styling |
@@ -56,7 +56,7 @@ sudo apt-get install -y clang lld
 BLOOD_LTO=0 scripts/build.sh
 ```
 
-`scripts/build.sh` clones the pinned upstream Blood commit into `.build/blood` (or uses `BLOOD_SRC` if set), compiles `blood/view.blood` to `docs/surface.wasm`, applies the host patches, and copies the shell files. If Blood does not find your tools automatically, set `BLOOD_CC` and `BLOOD_WASM_LD` to the full paths of `clang` and `wasm-ld`.
+`scripts/build.sh` clones the pinned upstream Blood commit into `.build/blood` (or uses `BLOOD_SRC` if set), joins `blood/src/*.blood` into `.build/view.blood`, compiles it to `docs/surface.wasm`, applies the host patches, and copies the shell files. If Blood does not find your tools automatically, set `BLOOD_CC` and `BLOOD_WASM_LD` to the full paths of `clang` and `wasm-ld`.
 
 The build pins upstream Blood at commit `676f2ed4327de9d7175538e877e0c2da864c32f5` and uses `pkg/ui` at that revision.
 
