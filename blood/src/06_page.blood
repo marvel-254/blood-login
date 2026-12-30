@@ -1,0 +1,49 @@
+// Page entry point
+// ---------------------------------------------------------------------------
+
+/// Draws the login page. Reading `v.width()` and `v.height()` makes the frame
+/// viewport-dependent, so resizing or rotating the device rebuilds the layout.
+pub fn draw(s: Model, mut v: ui.View<Msg>) {
+    let vp_w = v.width()
+    let vp_h = v.height()
+    let wide = vp_w >= 980.0
+    let bg_st = v.style(ui.Style {
+        gradient: .Some(ui.Gradient {
+            from: rgba(0x260a15u32, 1.0)
+            to: rgba(0x09090bu32, 1.0)
+            vertical: true
+        })
+        bg: .Some(rgba(0x0c080au32, 1.0))
+    })
+
+    v.scroll("root", ui.Box { style: bg_st, w: .Fill, h: .Fill }) { mut v =>
+        if wide {
+            v.row("page", ui.Box {
+                w: .Fill,
+                min_h: vp_h - 2.0,
+                h: .Hug,
+                align: .Center,
+                justify: .Center,
+                gap: 44.0,
+                pad: ui.Insets { left: 36.0, right: 36.0, top: 34.0, bottom: 34.0 },
+            }) { mut v =>
+                brand_panel(mut v)
+                form_card(s, mut v, true)
+            }
+        } else {
+            v.col("page", ui.Box {
+                w: .Fill,
+                min_h: vp_h - 2.0,
+                h: .Hug,
+                align: .Center,
+                justify: .Center,
+                pad: ui.Insets { left: 18.0, right: 18.0, top: 22.0, bottom: 24.0 },
+            }) { mut v =>
+                v.col("content", ui.Box { w: .Fill, max_w: 480.0, h: .Hug, gap: 20.0 }) { mut v =>
+                    brand_row(mut v, true)
+                    form_card(s, mut v, false)
+                }
+            }
+        }
+    }
+}
