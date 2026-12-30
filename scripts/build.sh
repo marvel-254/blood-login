@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild docs/ (the GitHub Pages site) from blood/view.blood.
+# Rebuild docs/ (the GitHub Pages site) from the Blood view in blood/src/.
 #
 # Needs: blood 0.0.28 on PATH, clang + wasm-ld, git, rsync, python3.
 # Optional: BLOOD_SRC=/path/to/anomalyco/blood checkout (dev branch) to skip the clone.
@@ -23,9 +23,14 @@ fi
 # The wrapper files in blood/ are the same thin Wasm exports that ui-preview uses.
 cp "$ROOT/blood/frame.blood" "$ROOT/blood/package.blood" "$SRC/tools/ui-preview/"
 
+# The view is split into ordered fragments for readability; join them into one module.
+mkdir -p "$ROOT/.build" "$OUT"
+VIEW="$ROOT/.build/view.blood"
+cat "$ROOT"/blood/src/*.blood > "$VIEW"
+
 rm -rf "$OUT"
 mkdir -p "$OUT"
-BLOOD="$BLOOD" bash "$SRC/tools/ui-preview/build.sh" "$ROOT/blood/view.blood" "$OUT"
+BLOOD="$BLOOD" bash "$SRC/tools/ui-preview/build.sh" "$VIEW" "$OUT"
 
 # The stock host only creates plain text inputs. Patch its copy for this page.
 python3 "$ROOT/scripts/patch_host.py" "$OUT/host.js"
